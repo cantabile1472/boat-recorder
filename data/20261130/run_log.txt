@@ -28,3 +28,15 @@
 [20:27:19] 【H】オート 川口 5R 締切20:28（記録のみ） 4号車
 [20:52:18] 【H】オート 川口 6R 締切20:53（記録のみ） 4号車 / 6号車
 [21:17:19] 【H】オート 川口 7R 締切21:18（記録のみ） 3号車 / 4号車
+[21:44:41] auto_main NG
+Traceback (most recent call last):
+  File "/home/runner/work/boat-recorder/boat-recorder/recorder.py", line 1495, in run
+    fn()
+  File "/home/runner/work/boat-recorder/boat-recorder/recorder.py", line 1269, in auto_main
+    od, act, p3, votes, upd = a_calc(bd)
+                              ^^^^^^^^^^
+  File "/home/runner/work/boat-recorder/boat-recorder/recorder.py", line 1177, in a_calc
+    od = {a: num(str(bd.get('tnsOddsList', {}).get(str(a), 0))) for a in range(1, 9)}
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+
