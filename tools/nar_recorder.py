@@ -267,6 +267,7 @@ def main():
     for x in morning: x['pubd'].add('朝一')
     rs = [x for x in rs if x['post'] > now() + datetime.timedelta(seconds=150)]
     log(f'開催 {len(babas)}場 / これから {len(rs)}レース（公開用 {len(PR)}レース・朝一 {len(morning)}）')
+    R5 = nar_z5.rules(); log('戦略Z5: ' + (f"条件あり（案{len(R5.get('plans', []))}つ）" if R5 else '条件なし（secret NAR_Z5_RULES が未登録）'))
     BC = {v: k for k, v in BABA.items()}; last_settle = [0.0]; y5_done = [False]
     def y5_tick():
         if time.time() - last_settle[0] < 60:
