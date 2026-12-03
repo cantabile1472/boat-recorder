@@ -1,0 +1,22 @@
+name: 戦略Z5の条件の確認（中身は表示しない）
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          NAR_Z5_RULES: ${{ secrets.NAR_Z5_RULES }}
+        run: |
+          python3 - <<'PY'
+          import os, json
+          s = os.environ.get('NAR_Z5_RULES', '')
+          if not s:
+              print('結果: 未登録（空）')
+          else:
+              try:
+                  r = json.loads(s); print('結果: 読めた。案の数', len(r.get('plans', [])), '・案の名前', [p.get('name') for p in r.get('plans', [])])
+              except Exception as e:
+                  print('結果: 登録はあるがJSONとして読めない', type(e).__name__)
+          PY
