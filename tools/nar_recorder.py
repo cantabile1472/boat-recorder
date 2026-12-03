@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import strat_e
 import nar_cards
 import nar_y5
+import nar_z5
 BABA = {'3': '帯広', '10': '盛岡', '11': '水沢', '18': '浦和', '19': '船橋', '20': '大井', '21': '川崎', '22': '金沢', '23': '笠松', '24': '名古屋', '27': '園田', '28': '姫路', '31': '高知', '32': '佐賀', '36': '門別'}
 JST = datetime.timezone(datetime.timedelta(hours=9))
 now = lambda: datetime.datetime.now(JST)
@@ -114,6 +115,13 @@ def snap(x):
             y5(x, rec)
         except Exception as e:
             log('戦略Y5 NG ' + repr(e))
+        try:
+            nm = BABA.get(str(int(x['bc'])), x['bc']); close = x['post'] - datetime.timedelta(minutes=2)
+            if nar_z5.rules():
+                trk = nar_z5.track_of(get, B, DS, x['bc'], x['R'], log)
+                nar_z5.judge(DDIR, nm, x['R'], f"{close:%H:%M}", f"{x['post']:%H:%M}", rec, x.get('cards') or {}, x.get('title', ''), trk, strat_e.notify, log)
+        except Exception as e:
+            log('戦略Z5 NG ' + repr(e))
         try:
             g_nar(x, rec)
         except Exception as e:
@@ -266,6 +274,10 @@ def main():
         last_settle[0] = time.time()
         try:
             ok = nar_y5.settle(DDIR, get, BC, DS, log)
+            try:
+                ok = nar_z5.settle(DDIR, get, BC, DS, log) and ok
+            except Exception as e:
+                log('戦略Z5 結果NG ' + repr(e))
             if ok and not rs and not PR:
                 nar_y5.summary(DDIR, HD, log); y5_done[0] = True
         except Exception as e:

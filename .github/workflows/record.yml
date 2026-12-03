@@ -40,6 +40,7 @@ jobs:
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
           BSKY_NAR_HANDLE: ${{ secrets.BSKY_NAR_HANDLE }}
           BSKY_NAR_APP_PASSWORD: ${{ secrets.BSKY_NAR_APP_PASSWORD }}
+          NAR_Z5_RULES: ${{ secrets.NAR_Z5_RULES }}
           START_NOTIFY: '1'
         run: |
           python tools/nar_recorder.py > nar_log.txt 2>&1 &
