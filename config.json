@@ -194,9 +194,10 @@
   "ev_hi": 1.2,
   "stake": 100,
   "start": "20261118",
-  "bsky": true,
+  "bsky": false,
   "bsky_start": "20261118",
-  "bank0": 100000
+  "bank0": 100000,
+  "note_bsky": "12/5 Z1のBluesky投稿をやめた（記録と通知は続ける）"
  },
  "kyotei_on": false,
  "strategy_Z5": {
@@ -208,7 +209,7 @@
   "note": "地方競馬・単勝。条件は secret の NAR_Z5_RULES（非公開）。資金は data/z5_bank.json"
  },
  "strategy_Z4": {
-  "bsky": false,
+  "bsky": "nar",
   "bank0": 100000,
   "start": "20261206",
   "note": "中央競馬・単勝。締切直後のオッズで判定、ハーフケリー（想定回収率1.21）。資金は data/z4_bank.json。bsky を 'nar' にすると地方用アカウントで投稿"

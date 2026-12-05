@@ -73,7 +73,7 @@ def judge(ddir, x, o, log=print):
             for n, od, f_, st in B: w.writerow([time.strftime('%H:%M:%S'), x['id'], x['place'], x['R'], f"{x['post']:%H:%M}", n, od, f_, st, bk])
         log(f"【Z4】{x['place']}{x['R']}R " + ' / '.join(f'{n}番 {od}倍（前走{f_}着）{st}円' for n, od, f_, st in B))
         if bsky():
-            r = nar_y5.post(f"{x['place']}競馬 {x['R']}R\n単勝 " + ' / '.join(f'{n}番 {st:,}円' for n, od, f_, st in B) + f"\n（締切オッズで判定）\n#中央競馬 #競馬予想")
+            r = nar_y5.post(f"{x['place']}競馬 {x['R']}R\n単勝 " + ' / '.join(f'{n}番 {st:,}円' for n, od, f_, st in B) + f"\n#中央競馬 #競馬予想")
             if r and r[0]:
                 with LOCK, open(os.path.join(ddir, 'z4_bsky_ref.csv'), 'a', encoding='utf-8') as f: f.write(f"{x['id']},{r[0]},{r[1]}\n")
     except Exception as e:

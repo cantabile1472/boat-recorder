@@ -114,8 +114,8 @@ def judge(ddir, place, R, close, post_t, rec, cards, title, track, notify, log):
     if c.get('notify', True):
         notify(f"地方 {place}{R}R 単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B),
                f"確定（戦略Z5・締切後オッズ）締切{close}\n" + '\n'.join(f"{hn}番　{st:,}円　今{o:.1f}倍（{'/'.join(h)}）" for hn, st, o, h in B) + f"\n資金 {bk:,}円")
-    if c.get('bsky', True) and nar_y5.bsky_on():
-        r = nar_y5.post(f"{place}競馬 {R}R\n単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B) + f"\n（締切オッズで判定）\n#地方競馬 #{place}競馬")
+    if c.get('bsky', True) and (nar_y5.ID and nar_y5.PW):
+        r = nar_y5.post(f"{place}競馬 {R}R\n単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B) + f"\n#地方競馬 #{place}競馬")
         if r and r[0]:
             nar_y5.append(ddir, 'z5_bsky_ref.csv', 'place,R,uri,cid', [[place, R, r[0], r[1]]])
 
@@ -162,7 +162,7 @@ def settle(ddir, get, babacode, ds, log):
         nar_y5.append(ddir, 'z5_result.csv', 'place,R,n,win,pay,hit,inv,ret', [[pl, R, len(rs), '/'.join(map(str, wp)) if wp else '返還', '/'.join(map(str, wp.values())) if wp else 0, len(hits), inv, ret]])
         bank(ret - inv, f'{pl}{R}R')
         log(f"【Z5結果】{pl}{R}R 単勝{list(wp) if wp else '返還'} 購入{inv}円 払戻{ret}円 資金{bank():,}円")
-        if hits and cfg().get('bsky', True) and nar_y5.bsky_on():
+        if hits and cfg().get('bsky', True) and (nar_y5.ID and nar_y5.PW):
             ref = [r for r in nar_y5.rows(ddir, 'z5_bsky_ref.csv') if r['place'] == pl and r['R'] == R]
             hn, st, rt = hits[0]
             nar_y5.post(f"🎯的中🎯 {pl}競馬 {R}R\n単勝 {hn}番\n💰{st:,}円 → {rt:,}円\n#地方競馬 #{pl}競馬", (ref[0]['uri'], ref[0]['cid']) if ref else None)
