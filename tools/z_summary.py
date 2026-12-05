@@ -43,8 +43,8 @@ def summary(ddir, today, log=print):
     n2, h2, i2, r2 = stat(base, alld)
     lab = f"{int(today[4:6])}/{int(today[6:])}"
     parts = []
-    for k, nm in (('z4', '中央'), ('z5', '地方')):
-        a = stat(base, [today], (k,))
+    for ks, nm in ((('z4',), '中央'), (tuple(k for k in kinds_of(today) if k != 'z4'), '地方')):
+        a = stat(base, [today], ks)
         if a[0]: parts.append(f"{nm} {a[0]}点・的中{a[1]}本・回収率 {a[3] / a[2] * 100:.0f}%")
     txt = (f"{lab} の結果\n" + '\n'.join(parts) + f"\n合計 購入{i1:,}円 → 払戻{r1:,}円（回収率 {r1 / i1 * 100:.0f}%）\n"
            f"投稿開始（{int(alld[0][4:6])}/{int(alld[0][6:])}）から\n{n2}点・的中{h2}本・回収率 {r2 / i2 * 100:.0f}%\n#競馬予想 #地方競馬 #中央競馬")
