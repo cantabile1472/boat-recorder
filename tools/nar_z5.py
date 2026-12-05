@@ -1,4 +1,4 @@
-# 戦略Z5（地方競馬・単勝。12/3開始）：締切1分前に判定して、通知・Bluesky（地方用アカウント）・資金管理
+# 戦略Z5（地方競馬・単勝。12/3開始）：締切後の最終オッズ（発走1分前、12/6〜。それまでは締切1分前）で判定して、通知・Bluesky（地方用アカウント）・資金管理
 #  条件の中身は公開しない：GitHub の secret「NAR_Z5_RULES」（JSON）から読む。無ければ何もしない
 #  使うもの：1分前の単勝オッズ（人気・頭数）、出馬表（レース名・前走）、当日メニュー（RaceList）の馬場状態
 #  賭け金：資金×ハーフケリー（想定回収率は secret の roi、100円単位で切り捨て・最低100円）。資金は data/z5_bank.json（10万円から）
@@ -113,9 +113,9 @@ def judge(ddir, place, R, close, post_t, rec, cards, title, track, notify, log):
     log(f"【Z5】{place}{R}R " + ' / '.join(f'{hn}番 {st}円（{"/".join(h)}）' for hn, st, o, h in B))
     if c.get('notify', True):
         notify(f"地方 {place}{R}R 単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B),
-               f"確定（戦略Z5・1分前）締切{close}\n" + '\n'.join(f"{hn}番　{st:,}円　今{o:.1f}倍（{'/'.join(h)}）" for hn, st, o, h in B) + f"\n資金 {bk:,}円")
+               f"確定（戦略Z5・締切後オッズ）締切{close}\n" + '\n'.join(f"{hn}番　{st:,}円　今{o:.1f}倍（{'/'.join(h)}）" for hn, st, o, h in B) + f"\n資金 {bk:,}円")
     if c.get('bsky', True) and nar_y5.bsky_on():
-        r = nar_y5.post(f"{place}競馬 {R}R\n単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B) + f"\n#地方競馬 #{place}競馬")
+        r = nar_y5.post(f"{place}競馬 {R}R\n単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B) + f"\n（締切オッズで判定）\n#地方競馬 #{place}競馬")
         if r and r[0]:
             nar_y5.append(ddir, 'z5_bsky_ref.csv', 'place,R,uri,cid', [[place, R, r[0], r[1]]])
 

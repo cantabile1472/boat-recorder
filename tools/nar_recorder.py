@@ -116,16 +116,17 @@ def snap(x):
         except Exception as e:
             log('戦略Y5 NG ' + repr(e))
         try:
+            g_nar(x, rec)
+        except Exception as e:
+            log('戦略G(地方) NG ' + repr(e))
+    if x['snap'] == 5:   # 戦略Z5：締切後の最終オッズ（発走1分前）で判定（12/6〜）
+        try:
             nm = BABA.get(str(int(x['bc'])), x['bc']); close = x['post'] - datetime.timedelta(minutes=2)
             if nar_z5.rules():
                 trk = nar_z5.track_of(get, B, DS, x['bc'], x['R'], log)
                 nar_z5.judge(DDIR, nm, x['R'], f"{close:%H:%M}", f"{x['post']:%H:%M}", rec, x.get('cards') or {}, x.get('title', ''), trk, strat_e.notify, log)
         except Exception as e:
             log('戦略Z5 NG ' + repr(e))
-        try:
-            g_nar(x, rec)
-        except Exception as e:
-            log('戦略G(地方) NG ' + repr(e))
     if x['snap'] in (2, 3):
         try:
             oe = strat_e.evaluate(*strat_e.nar_parse(rec))

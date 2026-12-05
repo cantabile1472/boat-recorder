@@ -19,7 +19,7 @@ LOCK = threading.Lock()
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36', 'Referer': 'https://race.netkeiba.com/'}
 TYPES = {'1': 'tan', '2': 'fuku', '4': 'umaren', '5': 'wide', '6': 'umatan', '7': 'sanfuku', '8': 'santan'}
 PS = [(3600, '60分前'), (1800, '30分前'), (900, '15分前'), (600, '10分前'), (300, '5分前'), (180, '3分前'), (120, '2分前'), (60, '1分前')]
-SN = [(42, '40秒前'), (17, '15秒前')]
+SN = [(42, '40秒前'), (17, '15秒前'), (-8, '締切直後')]   # 締切直後＝締切8秒後（戦略Z4の判定に使う）
 PLACE = {'01': '札幌', '02': '函館', '03': '福島', '04': '新潟', '05': '東京', '06': '中山', '07': '中京', '08': '京都', '09': '阪神', '10': '小倉'}
 
 
@@ -96,8 +96,8 @@ def snap(x, label, fn):
         rec = {'label': label, 'sec': int((x['dl'] - now()).total_seconds()), 'time': f'{now():%H:%M:%S}', 'id': x['id'], 'place': x['place'], 'R': x['R'],
                'post': f"{x['post']:%H:%M}", 'deadline': f"{x['dl']:%H:%M}"}
         rec.update(o); save(rec, fn)
-        if label == '40秒前' and jra_z4:
-            jra_z4.judge(DDIR, x, o, log)   # 戦略Z4（記録のみ）
+        if label == '締切直後' and jra_z4:
+            jra_z4.judge(DDIR, x, o, log)   # 戦略Z4（締切オッズで判定）
     except Exception as e:
         log(f"記録NG {x.get('place')}{x.get('R')}R {label} {e!r}")
 
@@ -111,6 +111,9 @@ def done_labels(fn):
             except Exception:
                 pass
     return s
+
+
+LAST_SETTLE = [0]
 
 
 def main():
@@ -128,6 +131,8 @@ def main():
     while time.time() - T0 < RUN_MIN * 60 and any('確定' not in x['done'] for x in rs):
         if morning:
             pool.submit(snap, dict(morning.pop(0)), '朝一', 'jra_pub.jsonl')
+        if jra_z4 and time.time() - LAST_SETTLE[0] > 300:   # 戦略Z4の精算（5分おき、裏で）
+            LAST_SETTLE[0] = time.time(); pool.submit(jra_z4.settle, DDIR, log)
         for x in rs:
             sec = (x['dl'] - now()).total_seconds()
             for ps, lb in PS:
@@ -144,6 +149,13 @@ def main():
                 x['done'].add('確定'); pool.submit(snap, dict(x), '確定', 'jra_odds.jsonl')
         time.sleep(2)
     pool.shutdown(wait=True)
+    if jra_z4:   # 戦略Z4の精算（最後のレースの結果が出るまで最大30分待つ）
+        for _ in range(60):
+            try:
+                if jra_z4.settle(DDIR, log): break
+            except Exception as e:
+                log('Z4精算NG ' + repr(e))
+            time.sleep(30)
     log('JRA：監視おわり')
 
 
