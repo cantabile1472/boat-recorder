@@ -2,7 +2,12 @@
 #  公開データベース用（分刻み）→ data/日付/jra_pub.jsonl ：朝一・60/30/15/10/5/3/2/1分前
 #  自分たち専用（秒単位・確定）→ data/日付/jra_odds.jsonl ：40秒前・15秒前・確定（発走5分後）
 #  締切は発走の2分前として数える。開催がない日は何もせず終わる
-import os, re, json, time, datetime, threading, urllib.request
+import os, re, json, time, datetime, threading, urllib.request, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import jra_z4
+except Exception as _e:
+    jra_z4 = None
 from concurrent.futures import ThreadPoolExecutor
 JST = datetime.timezone(datetime.timedelta(hours=9))
 def now():
@@ -91,6 +96,8 @@ def snap(x, label, fn):
         rec = {'label': label, 'sec': int((x['dl'] - now()).total_seconds()), 'time': f'{now():%H:%M:%S}', 'id': x['id'], 'place': x['place'], 'R': x['R'],
                'post': f"{x['post']:%H:%M}", 'deadline': f"{x['dl']:%H:%M}"}
         rec.update(o); save(rec, fn)
+        if label == '40秒前' and jra_z4:
+            jra_z4.judge(DDIR, x, o, log)   # 戦略Z4（記録のみ）
     except Exception as e:
         log(f"記録NG {x.get('place')}{x.get('R')}R {label} {e!r}")
 
