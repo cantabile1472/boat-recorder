@@ -281,7 +281,12 @@ def main():
             except Exception as e:
                 log('戦略Z5 結果NG ' + repr(e))
             if ok and not rs and not PR:
-                nar_y5.summary(DDIR, HD, log); y5_done[0] = True
+                nar_y5.summary(DDIR, HD, log)
+                try:
+                    import z_summary; z_summary.summary(DDIR, HD, log)   # Z5・Z4の夜のまとめ
+                except Exception as e:
+                    log('まとめ投稿NG ' + repr(e))
+                y5_done[0] = True
         except Exception as e:
             log('戦略Y5 結果NG ' + repr(e)); y5_done[0] = y5_done[0] or (not rs and not PR and now().hour >= 22)
     while time.time() - T0 < RUN_MIN * 60 and (rs or PR or not y5_done[0]):

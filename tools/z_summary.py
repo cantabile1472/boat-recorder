@@ -1,0 +1,56 @@
+# 夜のまとめ投稿（地方用Bluesky）：戦略Z5（地方・単勝）と戦略Z4（中央・単勝）の本日と投稿開始からの成績。画像つき・1日1回
+#  投稿開始日は config の summary_start（無ければ 20261203）。データは data/日付/z5_result.csv・z4_result.csv（inv・ret・hit・n）
+import os, csv, json
+import nar_y5
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _rows(p):
+    try:
+        return list(csv.DictReader(open(p, encoding='utf-8')))
+    except Exception:
+        return []
+
+
+def stat(base, days, kinds=('z5', 'z4')):
+    n = h = inv = ret = 0
+    for d in days:
+        for k in kinds:
+            for r in _rows(os.path.join(base, d, f'{k}_result.csv')):
+                n += int(r['n']); h += int(r['hit']); inv += int(r['inv']); ret += int(r['ret'])
+    return n, h, inv, ret
+
+
+def summary(ddir, today, log=print):
+    flag = os.path.join(ddir, 'z_summary_posted')
+    if os.path.exists(flag) or not (nar_y5.ID and nar_y5.PW):
+        return
+    try:
+        start = str(json.load(open(os.path.join(ROOT, 'config.json'), encoding='utf-8')).get('summary_start', '20261203'))
+    except Exception:
+        start = '20261203'
+    base = os.path.dirname(ddir)
+    alld = sorted(d for d in os.listdir(base) if d.isdigit() and start <= d <= today and any(os.path.exists(os.path.join(base, d, f'{k}_result.csv')) for k in ('z5', 'z4')))
+    n1, h1, i1, r1 = stat(base, [today])
+    if n1 == 0 or not alld:
+        open(flag, 'w').write('0'); return
+    n2, h2, i2, r2 = stat(base, alld)
+    lab = f"{int(today[4:6])}/{int(today[6:])}"
+    parts = []
+    for k, nm in (('z4', '中央'), ('z5', '地方')):
+        a = stat(base, [today], (k,))
+        if a[0]: parts.append(f"{nm} {a[0]}点・的中{a[1]}本・回収率 {a[3] / a[2] * 100:.0f}%")
+    txt = (f"{lab} の結果\n" + '\n'.join(parts) + f"\n合計 購入{i1:,}円 → 払戻{r1:,}円（回収率 {r1 / i1 * 100:.0f}%）\n"
+           f"投稿開始（{int(alld[0][4:6])}/{int(alld[0][6:])}）から\n{n2}点・的中{h2}本・回収率 {r2 / i2 * 100:.0f}%\n#競馬予想 #地方競馬 #中央競馬")
+    img = None
+    try:
+        import bsky_images
+        days = [(f"{int(d[4:6])}/{int(d[6:])}",) + (lambda t: (t[2] / 100, t[3]))(stat(base, [d])) for d in alld[-14:]]
+        _, _, ib, rb = stat(base, alld[:-14]) if len(alld) > 14 else (0, 0, 0, 0)
+        os.makedirs(os.path.join(ddir, 'bsky_img'), exist_ok=True)
+        img = os.path.join(ddir, 'bsky_img', 'z_summary.png')
+        bsky_images.summary_card(lab, days, (n1, h1, round(r1 / i1 * 100)), (n2, h2, round(r2 / i2 * 100)), img, base=(ib / 100, rb), foot='@' + nar_y5.ID)
+    except Exception as e:
+        log('まとめ画像NG ' + repr(e)); img = None
+    nar_y5.post(txt, image=img, alt=txt.replace('\n', ' ')); open(flag, 'w').write(txt)
+    log('夜のまとめを投稿: ' + txt.replace('\n', ' / '))
