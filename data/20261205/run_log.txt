@@ -4,3 +4,4 @@
 [10:59:19] 戦略G(オート) NG TypeError: can only concatenate list (not "str") to list
 [10:59:20] 【H】オート 伊勢崎 1R 締切11:00（記録のみ） 3号車
 [11:03:12] オート: 監視おわり
+[11:13:13] 終了
