@@ -20,10 +20,14 @@ jobs:
           top=g(B+'TodayRaceInfoTop'); bcs=sorted(set(re.findall(r'k_babaCode=(\d+)', top)))
           print('場', bcs)
           os.makedirs('data/probe', exist_ok=True)
-          for bc in [b for b in bcs if b!='3'][:1]:
-              q=f'?k_raceDate={ds}&k_raceNo=1&k_babaCode={bc}'
-              h=g(B+'Odds3LenTan'+q); open('data/probe/odds3lentan.html','w').write(h)
-              print('長さ',len(h)); print(sorted(set(re.findall(r'href="([^"]*Odds3LenTan[^"]*)"', h)))[:20])
+          done=False
+          for bc in [b for b in bcs if b!='3']:
+              for rn in range(12,0,-1):
+                  q=f'?k_raceDate={ds}&k_raceNo={rn}&k_babaCode={bc}'
+                  h=g(B+'Odds3LenTan'+q)
+                  if 'cover_error' in h or len(h)<15000: continue
+                  open('data/probe/odds3lentan.html','w').write(h); print('保存',bc,rn,len(h)); done=True; break
+              if done: break
           PY
       - run: |
           git config user.name "recorder-bot"; git config user.email "recorder-bot@users.noreply.github.com"
