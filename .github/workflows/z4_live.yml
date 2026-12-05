@@ -1,0 +1,18 @@
+name: 戦略Z4 今日のつなぎ判定
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: RUN_MINUTES=290 python tools/z4_live.py
+      - run: |
+          git config user.name "recorder-bot"; git config user.email "recorder-bot@users.noreply.github.com"
+          git add data/*/z4_bets.csv 2>/dev/null; git commit -qm "戦略Z4 つなぎ判定" || true
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
