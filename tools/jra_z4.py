@@ -110,6 +110,27 @@ def judge(ddir, x, o, log=print):
         log(f"【Z4】判定NG {x.get('place')}{x.get('R')}R {e!r}")
 
 
+def tansho(rid):
+    """{馬番(str): 単勝払戻(100円あたり)}。まだ結果が出ていなければ None。
+    レース当日は db.netkeiba に結果が載るのが遅いので、先に race.netkeiba の結果ページを見る"""
+    for enc in ('euc-jp', 'utf-8'):
+        h = jra_scrape.get(f'https://race.netkeiba.com/race/result.html?race_id={rid}', enc)
+        m = re.search(r'<tr class="Tansho">(.*?)</tr>', h or '', re.S)
+        if not m or '円' not in m.group(1): continue
+        tds = re.findall(r'<td class="(Result|Payout)">(.*?)</td>', m.group(1), re.S)
+        nums = re.findall(r'(\d+)', jra_scrape.txt(dict(tds).get('Result', '')))
+        pays = re.findall(r'([\d,]+)円', dict(tds).get('Payout', ''))
+        if nums and pays and len(nums) == len(pays):
+            return {n: int(p.replace(',', '')) for n, p in zip(nums, pays)}
+        break
+    h = jra_scrape.get(f'https://db.netkeiba.com/race/{rid}/', 'euc-jp')
+    if 'race_table_01' not in (h or ''): return None
+    tan = jra_scrape.parse_result(h)['pays'].get('単勝'); win = {}
+    if tan:
+        for n, py in zip(tan[0].split(), tan[1].split()): win[n] = int(py.replace(',', ''))
+    return win
+
+
 def settle(ddir, log=print):
     ok = True
     for k in ('z4', 'z6', 'z7'):
@@ -131,11 +152,10 @@ def settle_k(ddir, k, log=print):
         rs = [r for r in bets if r['id'] == rid]; hh, mm = map(int, rs[0]['post'].split(':'))
         t = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).replace(tzinfo=None)
         if t < t.replace(hour=hh, minute=mm, second=0) + datetime.timedelta(minutes=10): allok = False; continue
-        h = jra_scrape.get(f'https://db.netkeiba.com/race/{rid}/', 'euc-jp')
-        if 'race_table_01' not in h: allok = False; continue
-        tan = jra_scrape.parse_result(h)['pays'].get('単勝'); win = {}
-        if tan:
-            for n, py in zip(tan[0].split(), tan[1].split()): win[n] = int(py.replace(',', ''))
+        win = tansho(rid)
+        if win is None:
+            if t > t.replace(hour=hh, minute=mm, second=0) + datetime.timedelta(minutes=40): log(f"【{K}】{rs[0]['place']}{rs[0]['R']}R 結果ページが取れない")
+            allok = False; continue
         inv = sum(int(r['stake']) for r in rs); hits = [(r['num'], int(r['stake']), int(r['stake']) * win[r['num']] // 100) for r in rs if r['num'] in win]
         ret = sum(h_[2] for h_ in hits)
         new = not os.path.exists(pr)
