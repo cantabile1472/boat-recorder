@@ -2,6 +2,9 @@
 #  判定は締切直後のオッズ（jra_recorder の「締切直後」＝締切8秒後）。出馬表（過去走）は netkeiba の shutuba_past から
 #  賭け金：資金×ハーフケリー（想定回収率 ROI=1.21、100円単位・最低100円）。資金は data/z4_bank.json（10万円から）。実際には買わない
 #  記録：data/日付/z4_bets.csv・z4_result.csv。Bluesky は config の strategy_Z4.bsky が 'nar' のとき地方用アカウントで投稿
+# 試験（記録のみ・1点100円・通知もBlueskyもなし。12/6決定）→ data/日付/z67_bets.csv・z67_result.csv（rule列）
+#  戦略Z6＝Z4のうち、1番人気が2倍超・13頭以上（過去3年 2,123頭・143%）
+#  戦略Z7＝全クラス、単勝20超〜40倍、1番人気3倍超、前走より距離短縮（過去3年 1,412頭・116%）
 import os, re, csv, time, json, threading, datetime, urllib.request
 import jra_scrape
 try:
@@ -51,8 +54,40 @@ def card(rid):
     m = re.search(r'(新馬|未勝利|1勝クラス|2勝クラス|3勝クラス|オープン|\(G[1-3]\)|\(L\))', head)
     past = jra_scrape.parse_past(h)
     pf = {n: (p[0]['fin'] if p else None) for n, p in past.items()}
-    CARD[rid] = (m.group(1) if m else '', pf)
+    md = re.search(r'(芝|ダ|障)[^0-9]{0,6}(\d{4})m', head)
+    CARD[rid] = (m.group(1) if m else '', pf, int(md.group(2)) if md else None, prev_dist(h))
     return CARD[rid]
+
+
+def prev_dist(h):
+    """{馬番: 前走の距離}（出馬表の過去走欄の「芝1800」などから。レース名の欄は除く）"""
+    out = {}
+    for blk in re.findall(r'<tr class="HorseList[^"]*"[^>]*>(.*?)</tr>', h, re.S):
+        mm = re.search(r'<td class="Waku">(\d+)</td>', blk)
+        it = re.findall(r'<td class="Past[^"]*"[^>]*>(.*?)</td>', blk, re.S)
+        if not mm or not it: continue
+        t = jra_scrape.txt(re.sub(r'<div class="Data02">.*?</div>', ' ', it[0], flags=re.S))
+        d = re.search(r'(芝|ダ|障)\s*(\d{4})', t)
+        if d: out[int(mm.group(1))] = int(d.group(2))
+    return out
+
+
+def judge67(ddir, x, tan, c, log):
+    """戦略Z6・Z7（記録のみ）"""
+    cls, pf, dnow, pd_ = c
+    fav = min(tan.values()); nh = len(tan); rows = []
+    if not dnow or not pd_: log(f"【Z6・Z7】{x['place']}{x['R']}R 距離が読めない（今回{dnow}・前走{len(pd_)}頭分）")
+    if cls == '1勝クラス' and fav > 2 and nh >= 13:
+        rows += [('Z6', n, od) for n, od in sorted(tan.items()) if LO <= od <= HI and (pf.get(n) or 0) >= PF]
+    if fav > 3 and dnow:
+        rows += [('Z7', n, od) for n, od in sorted(tan.items()) if 20 < od <= 40 and pd_.get(n) and dnow < pd_[n]]
+    if not rows: return
+    p = os.path.join(ddir, 'z67_bets.csv'); new = not os.path.exists(p)
+    with LOCK, open(p, 'a', encoding='utf-8', newline='') as f:
+        w = csv.writer(f)
+        if new: w.writerow(['time', 'rule', 'id', 'place', 'R', 'post', 'cls', 'num', 'odds', 'fav', 'nh', 'pfin', 'dist', 'pdist'])
+        for rl, n, od in rows: w.writerow([time.strftime('%H:%M:%S'), rl, x['id'], x['place'], x['R'], f"{x['post']:%H:%M}", cls, n, od, fav, nh, pf.get(n), dnow, pd_.get(n)])
+    log(f"【Z6・Z7 記録】{x['place']}{x['R']}R " + ' / '.join(f'{rl} {n}番 {od}倍' for rl, n, od in rows))
 
 
 def judge(ddir, x, o, log=print):
@@ -61,7 +96,11 @@ def judge(ddir, x, o, log=print):
         if len(tan) < 5: return
         c = card(x['id'])
         if not c: log(f"【Z4】{x['place']}{x['R']}R 出馬表が取れない"); return
-        cls, pf = c
+        try:
+            judge67(ddir, x, tan, c, log)
+        except Exception as e:
+            log(f"【Z6・Z7】判定NG {e!r}")
+        cls, pf = c[0], c[1]
         if cls != '1勝クラス': return
         picks = [(n, od, pf.get(n)) for n, od in sorted(tan.items()) if LO <= od <= HI and (pf.get(n) or 0) >= PF]
         if not picks: return
@@ -80,7 +119,39 @@ def judge(ddir, x, o, log=print):
         log(f"【Z4】判定NG {x.get('place')}{x.get('R')}R {e!r}")
 
 
+def settle67(ddir, log=print):
+    pb = os.path.join(ddir, 'z67_bets.csv'); pr = os.path.join(ddir, 'z67_result.csv')
+    if not os.path.exists(pb): return True
+    bets = list(csv.DictReader(open(pb, encoding='utf-8')))
+    done = {(r['id']) for r in csv.DictReader(open(pr, encoding='utf-8'))} if os.path.exists(pr) else set()
+    allok = True
+    for rid in sorted({r['id'] for r in bets} - done):
+        rs = [r for r in bets if r['id'] == rid]; hh, mm = map(int, rs[0]['post'].split(':'))
+        t = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).replace(tzinfo=None)
+        if t < t.replace(hour=hh, minute=mm, second=0) + datetime.timedelta(minutes=10): allok = False; continue
+        h = jra_scrape.get(f'https://db.netkeiba.com/race/{rid}/', 'euc-jp')
+        if 'race_table_01' not in h: allok = False; continue
+        tan = jra_scrape.parse_result(h)['pays'].get('単勝'); win = {}
+        if tan:
+            for n, py in zip(tan[0].split(), tan[1].split()): win[n] = int(py.replace(',', ''))
+        new = not os.path.exists(pr)
+        with LOCK, open(pr, 'a', encoding='utf-8', newline='') as f:
+            w = csv.writer(f)
+            if new: w.writerow(['id', 'rule', 'place', 'R', 'num', 'odds', 'hit', 'pay'])
+            for r in rs: w.writerow([rid, r['rule'], r['place'], r['R'], r['num'], r['odds'], int(r['num'] in win), win.get(r['num'], 0)])
+        log(f"【Z6・Z7結果】{rs[0]['place']}{rs[0]['R']}R 単勝{list(win)} " + ' / '.join(f"{r['rule']} {r['num']}番{'◎' if r['num'] in win else '×'}" for r in rs))
+    return allok
+
+
 def settle(ddir, log=print):
+    try:
+        ok67 = settle67(ddir, log)
+    except Exception as e:
+        log(f"【Z6・Z7】結果NG {e!r}"); ok67 = False
+    return settle4(ddir, log) and ok67
+
+
+def settle4(ddir, log=print):
     """発走から10分以上たった未精算のレースを db.netkeiba の結果で照合して資金を増減。的中なら投稿"""
     pb = os.path.join(ddir, 'z4_bets.csv'); pr = os.path.join(ddir, 'z4_result.csv')
     if not os.path.exists(pb): return True
