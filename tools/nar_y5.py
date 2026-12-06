@@ -85,6 +85,16 @@ def bsky_on():
     return bool(ID and PW and cfg().get('bsky'))
 
 
+def postn(text, quote=None, image=None, alt=''):
+    """Blueskyに投稿し、同じ文面をスマホ通知（ntfy）にも送る。1行目が通知のタイトル"""
+    try:
+        import strat_e
+        t = text.split('\n', 1); strat_e.notify(t[0], t[1] if len(t) > 1 else '')
+    except Exception:
+        pass
+    return post(text, quote, image, alt)
+
+
 def post(text, quote=None, image=None, alt=''):
     if not (ID and PW):
         return None

@@ -58,5 +58,5 @@ def summary(ddir, today, log=print):
         bsky_images.summary_card(lab, days, (n1, h1, round(r1 / i1 * 100)), (n2, h2, round(r2 / i2 * 100)), img, base=(ib / 100, rb), foot='@' + nar_y5.ID)
     except Exception as e:
         log('まとめ画像NG ' + repr(e)); img = None
-    nar_y5.post(txt, image=img, alt=txt.replace('\n', ' ')); open(flag, 'w').write(txt)
+    nar_y5.postn(txt, image=img, alt=txt.replace('\n', ' ')); open(flag, 'w').write(txt)
     log('夜のまとめを投稿: ' + txt.replace('\n', ' / '))

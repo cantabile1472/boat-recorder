@@ -111,11 +111,8 @@ def judge(ddir, place, R, close, post_t, rec, cards, title, track, notify, log):
     B = [(hn, stake(o, bk, roi), o, hit) for hn, o, hit in P]
     nar_y5.append(ddir, 'z5_bets.csv', 'time,place,R,close,post,num,stake,odds,plans,bank', [[f'{now():%H:%M:%S}', place, R, close, post_t, hn, st, o, '/'.join(h), bk] for hn, st, o, h in B])
     log(f"【Z5】{place}{R}R " + ' / '.join(f'{hn}番 {st}円（{"/".join(h)}）' for hn, st, o, h in B))
-    if c.get('notify', True):
-        notify(f"地方 {place}{R}R 単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B),
-               f"確定（戦略Z5・締切後オッズ）締切{close}\n" + '\n'.join(f"{hn}番　{st:,}円　今{o:.1f}倍（{'/'.join(h)}）" for hn, st, o, h in B) + f"\n資金 {bk:,}円")
     if c.get('bsky', True) and (nar_y5.ID and nar_y5.PW):
-        r = nar_y5.post(f"{place}競馬 {R}R\n単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B) + f"\n#地方競馬 #{place}競馬")
+        r = nar_y5.postn(f"{place}競馬 {R}R\n単勝 " + ' / '.join(f'{hn}番 {st:,}円' for hn, st, _, _ in B) + f"\n#地方競馬 #{place}競馬")
         if r and r[0]:
             nar_y5.append(ddir, 'z5_bsky_ref.csv', 'place,R,uri,cid', [[place, R, r[0], r[1]]])
 
@@ -165,5 +162,5 @@ def settle(ddir, get, babacode, ds, log):
         if hits and cfg().get('bsky', True) and (nar_y5.ID and nar_y5.PW):
             ref = [r for r in nar_y5.rows(ddir, 'z5_bsky_ref.csv') if r['place'] == pl and r['R'] == R]
             hn, st, rt = hits[0]
-            nar_y5.post(f"🎯的中🎯 {pl}競馬 {R}R\n単勝 {hn}番\n💰{st:,}円 → {rt:,}円\n#地方競馬 #{pl}競馬", (ref[0]['uri'], ref[0]['cid']) if ref else None)
+            nar_y5.postn(f"🎯的中🎯 {pl}競馬 {R}R\n単勝 {hn}番\n💰{st:,}円 → {rt:,}円\n#地方競馬 #{pl}競馬", (ref[0]['uri'], ref[0]['cid']) if ref else None)
     return all((r['place'], r['R']) in {(x['place'], x['R']) for x in nar_y5.rows(ddir, 'z5_result.csv')} for r in nar_y5.rows(ddir, 'z5_bets.csv'))
