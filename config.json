@@ -210,9 +210,22 @@
   "note": "地方競馬・単勝。条件は secret の NAR_Z5_RULES（非公開）。資金は data/z5_bank.json"
  },
  "strategy_Z4": {
+  "bsky": false,
+  "bank0": 100000,
+  "start": "20261206",
+  "note": "中央競馬・単勝。締切直後のオッズで判定、ハーフケリー（想定回収率1.21）。資金は data/z4_bank.json。bsky を 'nar' にすると地方用アカウントで投稿",
+  "note_bsky": "12/6 11時台からBlueskyはZ6・Z7に切り替え（Z4は記録のみ）"
+ },
+ "strategy_Z6": {
   "bsky": "nar",
   "bank0": 100000,
   "start": "20261206",
-  "note": "中央競馬・単勝。締切直後のオッズで判定、ハーフケリー（想定回収率1.21）。資金は data/z4_bank.json。bsky を 'nar' にすると地方用アカウントで投稿"
+  "note": "中央単勝：Z4のうち1番人気2倍超・13頭以上。ハーフケリー（想定回収率1.40）。資金 data/z6_bank.json"
+ },
+ "strategy_Z7": {
+  "bsky": "nar",
+  "bank0": 100000,
+  "start": "20261206",
+  "note": "中央単勝：全クラス・20超〜40倍・1番人気3倍超・前走より距離短縮。ハーフケリー（想定回収率1.15）。資金 data/z7_bank.json"
  }
 }
