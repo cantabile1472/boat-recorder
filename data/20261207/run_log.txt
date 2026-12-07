@@ -3,3 +3,4 @@
 [07:30:11] オート: 開催 山陽・川口 / これから締切 21レース
 [10:53:19] 戦略G(オート) NG TypeError: can only concatenate list (not "str") to list
 [11:02:35] オート: 監視おわり
+[11:12:36] 終了
