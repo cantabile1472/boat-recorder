@@ -3,3 +3,4 @@
 [07:30:14] オート: 開催 伊勢崎・飯塚 / これから締切 20レース
 [10:53:19] 戦略G(オート) NG TypeError: can only concatenate list (not "str") to list
 [11:03:42] オート: 監視おわり
+[11:13:43] 終了
