@@ -4,3 +4,4 @@
 [10:38:19] 戦略G(オート) NG TypeError: can only concatenate list (not "str") to list
 [10:38:20] 【H】オート 浜松 1R 締切10:39（記録のみ） 4号車 / 5号車
 [11:04:56] オート: 監視おわり
+[11:14:57] 終了
